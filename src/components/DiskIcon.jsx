@@ -29,9 +29,31 @@ const DiskIcon = ({
         }
     };
 
+    // compact chip for nodes with many disks: id + size on one line, same cache marking and right-click behaviour
+    if (displaySize === 'compact') {
+        return (
+            <div
+                className={`flex cursor-pointer items-center justify-between gap-2 rounded-md border px-1.5 py-1 text-[11px] transition-colors ${isCache ? 'border-warning-200 bg-warning-50' :
+                    isSelected ? 'border-brand-200 bg-brand-50' : 'border-border bg-surface hover:bg-gray-50/60'}`}
+                onClick={onClick ? () => onClick(diskId) : undefined}
+                onContextMenu={handleContextMenu}
+                title={`${diskId}\nStatus: ${status}\nOP: ${changeop}`}
+            >
+                <span className="flex items-center gap-1.5">
+                    <img src={`img/${getDiskImage()}`} alt="disk" className={`h-4 w-4 object-contain ${silvering ? 'animate-pulse' : ''}`} />
+                    <span className="font-medium uppercase tracking-wide text-gray-500">{shortDisk}</span>
+                </span>
+                <span className="font-semibold text-gray-800">
+                    {parseFloat(size).toFixed(1)}GB
+                    {isCache && <span className="ml-1 rounded-sm bg-warning-500 px-1 text-[9px] font-semibold uppercase text-white">C</span>}
+                </span>
+            </div>
+        );
+    }
+
     return (
         <div
-            className={`group relative flex cursor-pointer flex-col items-center rounded-md border transition-colors ${isLarge ? 'min-w-[76px] p-1.5' : 'p-1'} ${isCache ? 'border-warning-200 bg-warning-50' :
+            className={`group relative flex cursor-pointer flex-col items-center rounded-md border transition-colors ${isLarge ? 'min-w-[76px] p-1.5' : 'p-0.5'} ${isCache ? 'border-warning-200 bg-warning-50' :
                 isSelected ? 'border-brand-200 bg-brand-50' :
                     'border-transparent hover:bg-gray-50/60'
                 }`}

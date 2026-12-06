@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ChevronDown, Database, Plus } from 'lucide-react';
 import DiskIcon from './DiskIcon';
 import Button from './Common/Button';
+import PoolConfigTable from './PoolConfigTable';
 
 const PoolCard = ({
     poolName,
@@ -174,74 +175,19 @@ const PoolCard = ({
 
                 {isExpansionOpen && (
                     <div className="border-t border-border p-5">
-                        <div className="overflow-x-auto">
-                            <table className="w-full">
-                                <thead>
-                                    <tr className="border-b border-border text-left">
-                                        <th className="px-4 pb-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Select</th>
-                                        <th className="px-4 pb-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Configuration</th>
-                                        <th className="px-4 pb-3 text-xs font-semibold uppercase tracking-wide text-gray-500">New Total Size</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border">
-                                    {Object.entries(newRaidOptions).map(([type, options]) => {
-                                if (Object.keys(options).length === 0) return null;
-                                
-                                // Legacy Visibility Logic:
-                                // If it's a RAID pool, hide 'volset' (stripe).
-                                // If it's NOT a RAID pool (e.g. stripe), hide RAID options.
-                                if (isRaid && (type === 'volset' || type === 'single')) return null;
-                                if (!isRaid && type !== 'volset') return null;
-
-                                const sizes = Object.keys(options);
-                                return (
-                                    <tr
-                                        key={type}
-                                        onClick={() => handleRedundancySelect(type, sizes[0])}
-                                        className={`group/row cursor-pointer transition-colors ${selectedRedundancy === type ? 'bg-brand-50/60' : 'hover:bg-white'}`}
-                                    >
-                                        <td className="py-4 px-4">
-                                            <div className="flex items-center">
-                                                <input
-                                                    type="radio"
-                                                    name={`${poolName}_redundancy`}
-                                                    className="h-4 w-4 cursor-pointer border-gray-300 text-brand-600 transition-all pointer-events-none focus:ring-0"
-                                                    id={`${poolName}_${type}`}
-                                                    checked={selectedRedundancy === type}
-                                                    readOnly
-                                                />
-                                            </div>
-                                        </td>
-                                        <td className="py-4 px-4">
-                                            <span className="text-sm font-medium text-gray-800">
-                                                {type.charAt(0).toUpperCase() + type.slice(1)} Redundancy
-                                            </span>
-                                        </td>
-                                        <td className="py-4 px-4">
-                                            {sizes.length > 1 && selectedRedundancy === type ? (
-                                                <select 
-                                                    value={selectedSize}
-                                                    onChange={(e) => setSelectedSize(e.target.value)}
-                                                    onClick={(e) => e.stopPropagation()}
-                                                    className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-brand-700 outline-none focus:ring-4 focus:ring-brand-100"
-                                                >
-                                                    {sizes.map(s => (
-                                                        <option key={s} value={s}>
-                                                            {(parseFloat(s.replace(/[^0-9.]/g, '')) + parseFloat(available)).toFixed(2)}GB
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            ) : (
-                                                <span className={`rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${selectedRedundancy === type ? 'bg-surface text-brand-700' : 'bg-gray-100 text-gray-500 group-hover/row:bg-brand-50 group-hover/row:text-brand-700'}`}>
-                                                    {(parseFloat(sizes[0].replace(/[^0-9.]/g, '')) + parseFloat(available)).toFixed(2)}GB
-                                                </span>
-                                            )}
-                                        </td>
-                                    </tr>
-                                );
-                                    })}
-                                </tbody>
-                            </table>
+                        <div className="max-h-[420px] overflow-y-auto overflow-x-hidden rounded-lg border border-border bg-surface custom-scrollbar">
+                            <PoolConfigTable
+                                options={newRaidOptions}
+                                /* same table as "New Pool"; a RAID pool only takes RAID groups, a stripe pool only stripe groups */
+                                isRowVisible={(type) => (isRaid ? type !== 'volset' && type !== 'single' : type === 'volset')}
+                                hideSingleDiskVolset={false}
+                                selectedType={selectedRedundancy}
+                                selectedSize={selectedSize}
+                                onSelect={handleRedundancySelect}
+                                sizeHeader="New Total Size"
+                                sizeLabel={(size) => `${(parseFloat(String(size).replace(/[^0-9.]/g, '')) + parseFloat(available)).toFixed(2)} GB`}
+                                idPrefix={`${poolName}_redundancy`}
+                            />
                         </div>
 
                         <div className="flex justify-end mt-8">

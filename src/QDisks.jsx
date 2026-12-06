@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { AlertCircle, ChevronDown, HardDrive, Info, MemoryStick, Plus, RefreshCw } from 'lucide-react';
+import { AlertCircle, ChevronDown, Info, MemoryStick, Plus, RefreshCw } from 'lucide-react';
 import { fetchDgsInfo, createPool, addDisksToPool, deletePool, actionOnDisk, saveCacheSpares, deleteCacheSpares } from './api/pools';
 import PoolCard from './components/PoolCard';
 import Button from './components/Common/Button';
 import DiskIcon from './components/DiskIcon';
+import AvailableDisks from './components/AvailableDisks';
+import PoolConfigTable from './components/PoolConfigTable';
 
 const QDisks = () => {
     const [dgsData, setDgsData] = useState({
@@ -17,7 +19,7 @@ const QDisks = () => {
     const [cacheDisks, setCacheDisks] = useState([]);
     const [creatingRedundancy, setCreatingRedundancy] = useState(null);
     const [creatingSize, setCreatingSize] = useState(null);
-    const [includeCache, setIncludeCache] = useState(false);
+    const [cacheByType, setCacheByType] = useState({}); // per configuration row: create the pool with the marked cache disks
     const [selectedCacheSpares, setSelectedCacheSpares] = useState([]);
     const [createOpen, setCreateOpen] = useState(null); // null = default (open only while no pool exists)
 
@@ -56,10 +58,11 @@ const QDisks = () => {
                 useable: creatingSize,
                 disks: [],
                 cache: cacheDisks,
-                cache_bool: includeCache,
+                cache_bool: !!cacheByType[creatingRedundancy] && cacheDisks.length > 0,
                 user: 'mezo'
             });
             setCacheDisks([]);
+            setCacheByType({});
             setCreatingRedundancy(null);
             setCreatingSize(null);
             loadData();
@@ -204,36 +207,13 @@ const QDisks = () => {
                                 {isCreateOpen && <div className="space-y-8">
                                     <div>
                                         <label className="ml-1 mb-3 block text-xs font-semibold uppercase tracking-wide text-gray-500">Available Disks by Node</label>
-                                        <div data-wizard-id="qdisks-disk-grid" className="rounded-lg border border-border bg-surface-muted p-6">
-                                            <div className="max-h-[360px] space-y-5 overflow-y-auto pr-2 custom-scrollbar">
-                                                {Object.entries(availableDisksByNode).sort(([a], [b]) => a.localeCompare(b)).map(([node, diskIds]) => (
-                                                    <section key={node} className="rounded-lg border border-border bg-surface p-4">
-                                                        <div className="mb-4 flex items-center justify-between">
-                                                            <h4 className="text-sm font-semibold text-gray-800">{node}</h4>
-                                                            <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">
-                                                                {diskIds.length} {diskIds.length === 1 ? 'disk' : 'disks'}
-                                                            </span>
-                                                        </div>
-                                                        <div className="grid grid-cols-3 gap-4 sm:grid-cols-5 lg:grid-cols-8 xl:grid-cols-10">
-                                                            {diskIds.map(diskId => (
-                                                                <DiskIcon
-                                                                    key={diskId}
-                                                                    diskId={diskId}
-                                                                    data={dgsData.disks[diskId]}
-                                                                    isCache={cacheDisks.includes(diskId)}
-                                                                    onContextMenu={handleDiskRightClick}
-                                                                />
-                                                            ))}
-                                                        </div>
-                                                    </section>
-                                                ))}
-                                                {availableDiskIds.length === 0 && (
-                                                    <div className="py-12 text-center">
-                                                        <HardDrive size={40} className="mx-auto mb-4 text-gray-300" />
-                                                        <p className="text-sm font-medium text-gray-500">No available disks found</p>
-                                                    </div>
-                                                )}
-                                            </div>
+                                        <div data-wizard-id="qdisks-disk-grid" className="rounded-lg border border-border bg-surface-muted p-5">
+                                            <AvailableDisks
+                                                disksByNode={availableDisksByNode}
+                                                disks={dgsData.disks}
+                                                cacheDisks={cacheDisks}
+                                                onContextMenu={handleDiskRightClick}
+                                            />
                                             <div className="mt-5 flex flex-col gap-4 rounded-md border border-border bg-surface px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                                                 <div className="flex gap-6">
                                                     <div>
@@ -245,111 +225,38 @@ const QDisks = () => {
                                                         <p className="text-sm font-semibold text-warning-600">{cacheDisks.length}</p>
                                                     </div>
                                                 </div>
-                                                <div className="flex items-center gap-4">
-                                                    <div className="flex items-center gap-2">
-                                                        <input
-                                                            type="checkbox"
-                                                            id="includeCache"
-                                                            checked={includeCache}
-                                                            onChange={(e) => setIncludeCache(e.target.checked)}
-                                                            className="h-3 w-3 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
-                                                        />
-                                                        <label htmlFor="includeCache" className="cursor-pointer text-xs font-medium text-gray-600">Include marked cache in pool</label>
-                                                    </div>
-                                                    <Button
-                                                        onClick={handleSaveCache}
-                                                        disabled={cacheDisks.length === 0}
-                                                        variant="secondary"
-                                                        className="h-9 border-warning-100 text-warning-700 hover:bg-warning-50 hover:text-warning-700"
-                                                    >
-                                                        Save as Spare
-                                                    </Button>
-                                                </div>
+                                                <Button
+                                                    onClick={handleSaveCache}
+                                                    disabled={cacheDisks.length === 0}
+                                                    variant="secondary"
+                                                    className="h-9 border-warning-100 text-warning-700 hover:bg-warning-50 hover:text-warning-700"
+                                                >
+                                                    Save as Spare
+                                                </Button>
                                             </div>
                                         </div>
                                         <p className="mt-3 text-center text-xs text-gray-500">
-                                            <Info size={12} className="mr-1 inline-block" /> Right-click an available disk to mark or unmark it as cache
+                                            <Info size={12} className="mr-1 inline-block" /> Right-click an available disk to mark or unmark it as cache, then tick "With cache" on the configuration row to use it
                                         </p>
                                     </div>
 
                                     <div>
                                         <label className="ml-1 mb-3 block text-xs font-semibold uppercase tracking-wide text-gray-500">Available Pool Configurations</label>
                                         <div data-wizard-id="qdisks-redundancy-table" className="flex max-h-[420px] min-h-[240px] flex-col overflow-hidden rounded-lg border border-border bg-surface">
-                                            <div className="overflow-y-auto flex-1 custom-scrollbar">
-                                                <table className="w-full text-left border-collapse">
-                                                    <thead className="sticky top-0 z-10 bg-surface-muted">
-                                                        <tr>
-                                                            <th className="border-b border-border px-5 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">Select</th>
-                                                            <th className="border-b border-border px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Configuration</th>
-                                                            <th className="border-b border-border px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Disks</th>
-                                                            <th className="border-b border-border px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Eligible Nodes</th>
-                                                            <th className="border-b border-border px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Usable (Est)</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody className="divide-y divide-border">
-                                                        {Object.entries(dgsData.newraid).map(([type, options]) => {
-                                                            const optionEntries = Object.entries(options);
-                                                            const visibleOptions = type === 'volset'
-                                                                ? optionEntries.filter(([, option]) => getOptionDetails(type, option).diskcount !== 1)
-                                                                : optionEntries;
-                                                            if (visibleOptions.length === 0) return null;
-
-                                                            const selectedOption = creatingRedundancy === type
-                                                                ? visibleOptions.find(([size]) => size === creatingSize) || visibleOptions[0]
-                                                                : visibleOptions[0];
-                                                            const details = getOptionDetails(type, selectedOption[1]);
-                                                            const eligibleNodes = [...new Set([
-                                                                ...(details.hosts || []),
-                                                                ...(details.othershosts || [])
-                                                            ])];
-
-                                                            return (
-                                                                <tr
-                                                                    key={type}
-                                                                    onClick={() => handleRedundancySelect(type, visibleOptions[0][0])}
-                                                                    className={`cursor-pointer transition-colors group ${creatingRedundancy === type ? 'bg-brand-50/60' : 'hover:bg-brand-50/40'}`}
-                                                                >
-                                                                    <td className="px-5 py-3.5 text-center">
-                                                                        <input
-                                                                            type="radio"
-                                                                            name="newraid"
-                                                                            checked={creatingRedundancy === type}
-                                                                            readOnly
-                                                                            className="h-4 w-4 cursor-pointer border-gray-300 text-brand-600 transition-all pointer-events-none focus:ring-0"
-                                                                        />
-                                                                    </td>
-                                                                    <td className="px-5 py-3.5">
-                                                                        <div className="flex flex-col">
-                                                                            <span className="text-sm font-semibold text-gray-800">{type.toUpperCase()}</span>
-                                                                            {(type === 'volset' || type === 'single') && (
-                                                                                <span className="mt-0.5 text-xs font-semibold uppercase text-warning-700">No redundancy</span>
-                                                                            )}
-                                                                        </div>
-                                                                    </td>
-                                                                    <td className="px-5 py-3.5 text-sm font-medium text-gray-700">{details.diskcount || '-'}</td>
-                                                                    <td className="px-5 py-3.5 text-xs font-medium text-gray-500">
-                                                                        {eligibleNodes.length > 0 ? eligibleNodes.join(', ') : 'Any available node'}
-                                                                    </td>
-                                                                    <td className="px-5 py-3.5">
-                                                                        <select
-                                                                            value={creatingRedundancy === type ? creatingSize : visibleOptions[0][0]}
-                                                                            onChange={(e) => {
-                                                                                setCreatingRedundancy(type);
-                                                                                setCreatingSize(e.target.value);
-                                                                            }}
-                                                                            onClick={(e) => e.stopPropagation()}
-                                                                            className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-brand-600 outline-none focus:ring-4 focus:ring-brand-100"
-                                                                        >
-                                                                            {visibleOptions.map(([size]) => (
-                                                                                <option key={size} value={size}>{parseFloat(size).toFixed(2)} GB</option>
-                                                                            ))}
-                                                                        </select>
-                                                                    </td>
-                                                                </tr>
-                                                            );
-                                                        })}
-                                                    </tbody>
-                                                </table>
+                                            <div className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar">
+                                                <PoolConfigTable
+                                                    wizardId="qdisks-redundancy-table-grid"
+                                                    options={dgsData.newraid}
+                                                    getOptionDetails={getOptionDetails}
+                                                    selectedType={creatingRedundancy}
+                                                    selectedSize={creatingSize}
+                                                    onSelect={(type, size) => { setCreatingRedundancy(type); setCreatingSize(size); }}
+                                                    showCache
+                                                    cacheByType={cacheByType}
+                                                    onCacheChange={(type, value) => setCacheByType(prev => ({ ...prev, [type]: value }))}
+                                                    markedCacheCount={cacheDisks.length}
+                                                    idPrefix="newraid"
+                                                />
                                             </div>
                                             <div className="flex justify-end border-t border-border bg-surface-muted p-4">
                                                 <Button
