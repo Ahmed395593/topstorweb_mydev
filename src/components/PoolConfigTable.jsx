@@ -34,8 +34,7 @@ const PoolConfigTable = ({
     onCacheChange = () => {},
     markedCacheCount = 0,
     idPrefix = 'newraid',
-    hideSingleDiskVolset = true, // create: a one-disk stripe is the "single" row; expansion of a stripe pool still needs it
-    wizardId
+    hideSingleDiskVolset = true // create: a one-disk stripe is the "single" row; expansion of a stripe pool still needs it
 }) => {
     const rows = Object.entries(options || {})
         .map(([type, opts]) => {
@@ -52,7 +51,7 @@ const PoolConfigTable = ({
     }
 
     return (
-        <table data-wizard-id={wizardId} className="w-full table-auto border-collapse text-left">
+        <table className="w-full table-auto border-collapse text-left">
             <thead className="sticky top-0 z-10 bg-surface-muted">
                 <tr>
                     <th className={`${TH} text-center`}>Select</th>

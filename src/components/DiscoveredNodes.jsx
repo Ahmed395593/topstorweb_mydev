@@ -151,7 +151,7 @@ const DiscoveredNodes = ({ hosts, allHosts, selectedHostName, onSelect, onDiscov
                             ) : hosts.map((host, hostIdx) => {
                                 const hostName = host.name || host.alias;
                                 return (
-                                    <div key={hostName} data-wizard-id={hostIdx === 0 ? 'discovered-node-tile' : undefined}>
+                                    <div key={hostName} data-confwizard-id={hostIdx === 0 ? 'discovered-node-tile' : undefined}>
                                         <ServerNode
                                             name={nodeLabel(host, allHosts)}
                                             ip={host.ip || host.ipaddr}

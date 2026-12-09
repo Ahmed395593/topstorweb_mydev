@@ -207,7 +207,7 @@ const QDisks = () => {
                                 {isCreateOpen && <div className="space-y-8">
                                     <div>
                                         <label className="ml-1 mb-3 block text-xs font-semibold uppercase tracking-wide text-gray-500">Available Disks by Node</label>
-                                        <div data-wizard-id="qdisks-disk-grid" className="rounded-lg border border-border bg-surface-muted p-5">
+                                        <div className="rounded-lg border border-border bg-surface-muted p-5">
                                             <AvailableDisks
                                                 disksByNode={availableDisksByNode}
                                                 disks={dgsData.disks}
@@ -242,10 +242,9 @@ const QDisks = () => {
 
                                     <div>
                                         <label className="ml-1 mb-3 block text-xs font-semibold uppercase tracking-wide text-gray-500">Available Pool Configurations</label>
-                                        <div data-wizard-id="qdisks-redundancy-table" className="flex max-h-[420px] min-h-[240px] flex-col overflow-hidden rounded-lg border border-border bg-surface">
+                                        <div className="flex max-h-[420px] min-h-[240px] flex-col overflow-hidden rounded-lg border border-border bg-surface">
                                             <div className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar">
                                                 <PoolConfigTable
-                                                    wizardId="qdisks-redundancy-table-grid"
                                                     options={dgsData.newraid}
                                                     getOptionDetails={getOptionDetails}
                                                     selectedType={creatingRedundancy}
